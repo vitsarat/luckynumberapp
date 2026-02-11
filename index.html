@@ -1,0 +1,672 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>แมวเป้ารับโชค - Lucky Cat Lottery</title>
+    
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    
+    <!-- Google Fonts: Sarabun (ฟอนต์ไทยสวยๆ) -->
+    <link href="https://fonts.googleapis.com/css2?family=Sarabun:wght@300;400;500;700;800&display=swap" rel="stylesheet">
+    
+    <!-- Import Map: จัดการ Library React -->
+    <script type="importmap">
+    {
+        "imports": {
+            "react": "https://esm.sh/react@18.2.0",
+            "react-dom/client": "https://esm.sh/react-dom@18.2.0/client",
+            "lucide-react": "https://esm.sh/lucide-react@0.344.0"
+        }
+    }
+    </script>
+    
+    <!-- Babel Standalone: แปลงโค้ด React ใน Browser -->
+    <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+
+    <style>
+        body { font-family: 'Sarabun', sans-serif; }
+        /* Animation Keyframes */
+        @keyframes fade-in { from { opacity: 0; transform: scale(0.98); } to { opacity: 1; transform: scale(1); } }
+        .animate-fade-in { animation: fade-in 0.3s ease-out forwards; }
+        @keyframes slide-up { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+        .animate-slide-up { animation: slide-up 0.4s cubic-bezier(0.16, 1, 0.3, 1) forwards; }
+        @keyframes scan { 0% { top: 0; } 50% { top: 100%; } 100% { top: 0; } }
+        .animate-scan { animation: scan 2s linear infinite; }
+        @keyframes marquee { 0% { transform: translateX(100%); } 100% { transform: translateX(-100%); } }
+        .animate-marquee { animation: marquee 15s linear infinite; }
+        
+        /* Hide Scrollbar */
+        ::-webkit-scrollbar { display: none; }
+        * { -ms-overflow-style: none; scrollbar-width: none; }
+    </style>
+</head>
+<body class="bg-gray-900 flex justify-center min-h-screen">
+
+    <div id="root" class="w-full max-w-md bg-white min-h-screen relative shadow-2xl overflow-hidden flex flex-col"></div>
+
+    <script type="text/babel" data-type="module">
+        import React, { useState, useEffect } from 'react';
+        import { createRoot } from 'react-dom/client';
+        import { 
+            ChevronLeft, CreditCard, Wallet, Check, Clock, Lock, Trophy, 
+            XCircle, Cat, Home, Receipt, Ticket, Plus, QrCode, Copy, 
+            ArrowRight, Link, Gift, RefreshCw, Megaphone, Zap
+        } from 'lucide-react';
+
+        // --- Constants ---
+        const PRICE_PER_NUMBER = 20;
+        const DRAW_DATE = "16 มีนาคม 2567";
+        const MOCK_REWARD = { top2: '56', bottom2: '24' }; 
+
+        // Mock Data
+        const SOLD_NUMBERS = ['09', '18', '24', '88', '99', '00', '11'];
+        const RESERVED_NUMBERS = ['45', '56', '23'];
+
+        // --- Components ---
+
+        // 1. Top Up View
+        const TopUpView = ({ onBack, onTopUpSuccess }) => {
+            const [amount, setAmount] = useState(100);
+            const [method, setMethod] = useState('truemoney'); 
+            const [giftLink, setGiftLink] = useState('');
+            const [isProcessing, setIsProcessing] = useState(false);
+
+            const handleConfirm = () => {
+                setIsProcessing(true);
+                setTimeout(() => {
+                    setIsProcessing(false);
+                    onTopUpSuccess(amount);
+                }, 1500);
+            };
+
+            return (
+                <div className="flex-1 bg-[#F8F9FA] flex flex-col animate-fade-in relative z-50 font-sans">
+                    <div className="bg-white px-4 pt-12 pb-4 shadow-sm flex items-center sticky top-0 z-10">
+                        <button onClick={onBack} className="p-2 -ml-2 hover:bg-gray-100 rounded-full transition-colors">
+                            <ChevronLeft size={24} className="text-gray-800" />
+                        </button>
+                        <h1 className="text-xl font-bold ml-2 flex-1 text-gray-800">เติมเครดิตด่วน</h1>
+                    </div>
+
+                    <div className="p-5 flex-1 overflow-y-auto">
+                        <p className="text-xs font-bold text-gray-400 mb-3 uppercase tracking-wide">เลือกช่องทาง</p>
+                        <div className="grid grid-cols-2 gap-3 mb-6">
+                            <button 
+                                onClick={() => setMethod('truemoney')}
+                                className={`flex flex-col items-center justify-center p-4 rounded-xl border-2 transition-all duration-200 relative overflow-hidden ${method === 'truemoney' ? 'border-[#FF5C00] bg-[#FFF0E6] shadow-md' : 'border-gray-100 bg-white hover:border-gray-200'}`}
+                            >
+                                {method === 'truemoney' && <div className="absolute top-0 right-0 w-8 h-8 bg-[#FF5C00] rounded-bl-full z-10 flex justify-end p-1"><Check size={12} className="text-white" /></div>}
+                                <div className="w-12 h-12 bg-gradient-to-br from-[#FF5C00] to-[#FF8F00] rounded-full text-white flex items-center justify-center mb-3 shadow-lg transform group-hover:scale-110 transition-transform">
+                                    <Gift size={24} />
+                                </div>
+                                <span className={`text-sm font-bold ${method === 'truemoney' ? 'text-[#FF5C00]' : 'text-gray-600'}`}>ซองของขวัญ</span>
+                                <span className="text-[10px] text-gray-400 mt-1">เข้าทันที (Auto)</span>
+                            </button>
+
+                            <button 
+                                onClick={() => setMethod('promptpay')}
+                                className={`flex flex-col items-center justify-center p-4 rounded-xl border-2 transition-all duration-200 relative overflow-hidden ${method === 'promptpay' ? 'border-[#1A3C6E] bg-[#EFF6FF] shadow-md' : 'border-gray-100 bg-white hover:border-gray-200'}`}
+                            >
+                                {method === 'promptpay' && <div className="absolute top-0 right-0 w-8 h-8 bg-[#1A3C6E] rounded-bl-full z-10 flex justify-end p-1"><Check size={12} className="text-white" /></div>}
+                                <div className="w-12 h-12 bg-gradient-to-br from-[#1A3C6E] to-[#254E8A] rounded-full text-white flex items-center justify-center mb-3 shadow-lg">
+                                    <QrCode size={24} />
+                                </div>
+                                <span className={`text-sm font-bold ${method === 'promptpay' ? 'text-[#1A3C6E]' : 'text-gray-600'}`}>พร้อมเพย์</span>
+                                <span className="text-[10px] text-gray-400 mt-1">สแกน QR</span>
+                            </button>
+                        </div>
+
+                        {method === 'truemoney' && (
+                            <div className="animate-fade-in">
+                                <div className="bg-gradient-to-br from-[#FF5C00] to-[#FF8F00] text-white rounded-2xl p-6 shadow-xl shadow-orange-200 mb-6 relative overflow-hidden">
+                                    <div className="absolute top-0 right-0 w-40 h-40 bg-white opacity-10 rounded-full -mr-10 -mt-10 blur-2xl"></div>
+                                    <div className="absolute bottom-0 left-0 w-24 h-24 bg-black opacity-5 rounded-full -ml-5 -mb-5 blur-xl"></div>
+                                    
+                                    <h2 className="font-bold text-lg mb-4 flex items-center gap-2 relative z-10">
+                                        <Link size={20} className="text-white/80" /> วางลิงก์ซองของขวัญ
+                                    </h2>
+
+                                    <div className="bg-white/20 backdrop-blur-md rounded-xl p-1.5 flex items-center border border-white/40 mb-4 relative z-10 shadow-inner">
+                                        <input 
+                                            type="text" 
+                                            placeholder="https://gift.truemoney.com/campaign/..." 
+                                            value={giftLink}
+                                            onChange={(e) => setGiftLink(e.target.value)}
+                                            className="w-full bg-transparent text-white placeholder-white/60 px-3 py-2 outline-none text-sm font-mono"
+                                        />
+                                        {giftLink.length > 10 && <div className="bg-green-500 text-white rounded-full p-1 mr-1 shadow-sm"><Check size={14} /></div>}
+                                    </div>
+
+                                    <p className="text-[11px] text-white/90 bg-black/10 inline-block px-2 py-1 rounded-md relative z-10">
+                                        <Clock size={10} className="inline mr-1" /> ระบบเติมเงินอัตโนมัติ 24 ชม.
+                                    </p>
+                                </div>
+
+                                <div className="bg-white rounded-2xl p-5 border border-gray-100 shadow-sm">
+                                    <div className="flex justify-between items-center mb-3">
+                                        <p className="text-sm font-bold text-gray-700">ยอดเงินที่ต้องการเติม</p>
+                                        <span className="text-xs text-[#FF5C00] font-medium">*สร้างซองตามยอดนี้</span>
+                                    </div>
+                                    <div className="grid grid-cols-3 gap-2">
+                                        {[100, 300, 500, 1000, 2000, 5000].map(val => (
+                                            <button 
+                                                key={val}
+                                                onClick={() => setAmount(val)}
+                                                className={`py-2 rounded-lg text-sm font-bold border transition-all ${amount === val ? 'bg-orange-50 border-orange-200 text-[#FF5C00]' : 'border-gray-100 text-gray-500 hover:border-gray-200'}`}
+                                            >
+                                                {val}
+                                            </button>
+                                        ))}
+                                    </div>
+                                </div>
+                            </div>
+                        )}
+
+                        {method === 'promptpay' && (
+                            <div className="animate-fade-in">
+                                <div className="bg-white rounded-2xl p-5 shadow-sm border border-gray-100 mb-6">
+                                    <p className="text-xs font-bold text-gray-400 mb-3 uppercase tracking-wide">ระบุยอดเงิน</p>
+                                    <div className="flex items-center bg-gray-50 border border-gray-200 rounded-xl px-4 py-3 mb-4">
+                                        <span className="text-gray-400 mr-2 text-xl font-light">฿</span>
+                                        <input 
+                                            type="number" 
+                                            value={amount}
+                                            onChange={(e) => setAmount(Number(e.target.value))}
+                                            className="bg-transparent font-bold text-2xl text-gray-900 w-full outline-none"
+                                        />
+                                    </div>
+                                    <div className="grid grid-cols-4 gap-2">
+                                        {[100, 300, 500, 1000].map(val => (
+                                            <button key={val} onClick={() => setAmount(val)} className={`py-1.5 rounded-lg text-xs font-bold border ${amount === val ? 'bg-blue-50 border-blue-200 text-[#1A3C6E]' : 'border-gray-100 text-gray-500'}`}>{val}</button>
+                                        ))}
+                                    </div>
+                                </div>
+
+                                <div className="bg-white p-6 rounded-2xl shadow-[0_10px_40px_rgba(0,0,0,0.05)] border border-gray-100 text-center relative overflow-hidden">
+                                    <div className="bg-[#1A3C6E] text-white text-[10px] font-bold py-1 px-3 rounded-full inline-block mb-4 shadow-sm">QR พร้อมเพย์ (อัตโนมัติ)</div>
+                                    <div className="w-48 h-48 mx-auto bg-white p-2 border-2 border-[#1A3C6E]/10 rounded-xl mb-4 relative group">
+                                        <div className="w-full h-full bg-gray-900 rounded-lg flex items-center justify-center text-white overflow-hidden">
+                                            <QrCode size={120} strokeWidth={1} />
+                                            <div className="absolute top-0 left-0 w-full h-1 bg-blue-400/50 shadow-[0_0_10px_#60A5FA] animate-scan"></div>
+                                        </div>
+                                    </div>
+                                    <p className="text-sm font-bold text-gray-700">ยอดโอน <span className="text-[#1A3C6E] text-xl">{amount}.00</span> บาท</p>
+                                    <p className="text-xs text-gray-400 mt-1">กรุณาโอนให้ตรงยอดและเศษสตางค์ (ถ้ามี)</p>
+                                </div>
+                            </div>
+                        )}
+                    </div>
+
+                    <div className="p-4 bg-white border-t border-gray-100">
+                        <button 
+                            onClick={handleConfirm}
+                            disabled={isProcessing}
+                            className={`w-full py-4 rounded-xl font-bold text-lg shadow-xl shadow-gray-200 active:scale-[0.98] transition-all flex items-center justify-center gap-2 ${
+                                method === 'truemoney' 
+                                    ? 'bg-gradient-to-r from-[#FF5C00] to-[#FF8F00] text-white hover:shadow-orange-200' 
+                                    : 'bg-[#1A3C6E] text-white hover:bg-[#0D2B54]'
+                            }`}
+                        >
+                            {isProcessing ? (
+                                <div className="w-6 h-6 border-2 border-white/30 border-t-white rounded-full animate-spin"></div>
+                            ) : (
+                                method === 'truemoney' ? 'ยืนยันเติมเงิน' : 'แจ้งชำระเงิน'
+                            )}
+                        </button>
+                    </div>
+                </div>
+            )
+        }
+
+        // 2. Number Grid (Main Page)
+        const NumberSelectionView = ({ selectedNumbers, toggleNumber, onCheckout, balance, onOpenTopUp }) => {
+            const numbers = Array.from({ length: 100 }, (_, i) => i.toString().padStart(2, '0'));
+
+            return (
+                <div className="flex-1 bg-[#380000] text-[#F4E3B2] font-sans flex flex-col relative pb-32">
+                    {/* Header */}
+                    <div className="sticky top-0 z-20 bg-[#380000] pt-4 px-4 shadow-xl">
+                        <div className="flex justify-between items-center mb-4">
+                            <div className="flex items-center gap-2.5">
+                                <div className="bg-gradient-to-tr from-[#F2C94C] to-[#FFF5D6] p-1.5 rounded-xl shadow-lg shadow-black/20 transform rotate-3 border border-[#F2C94C]/50">
+                                    <Cat size={22} className="text-[#380000]" strokeWidth={2.5} />
+                                </div>
+                                <div>
+                                    <h1 className="text-lg font-black text-[#F2C94C] tracking-tight leading-none">แมวเป้ารับโชค</h1>
+                                    <p className="text-[10px] text-[#F2C94C]/60 font-medium">LUCKY CAT LOTTERY</p>
+                                </div>
+                            </div>
+                            
+                            <button 
+                                onClick={onOpenTopUp}
+                                className="bg-[#2A0000] border border-[#F2C94C]/20 pl-3 pr-1 py-1 rounded-full flex items-center gap-3 hover:bg-[#3d0e0e] hover:border-[#F2C94C]/50 transition-all group shadow-inner"
+                            >
+                                <div className="text-right">
+                                    <p className="text-[8px] text-gray-400 font-bold uppercase tracking-wider">เครดิตคงเหลือ</p>
+                                    <p className={`text-sm font-bold leading-none ${balance < 20 ? 'text-red-400' : 'text-white'}`}>฿{balance.toLocaleString()}</p>
+                                </div>
+                                <div className="w-8 h-8 bg-gradient-to-b from-[#F2C94C] to-[#D4AF37] rounded-full flex items-center justify-center text-[#380000] shadow-lg group-hover:scale-110 transition-transform">
+                                    <Plus size={18} strokeWidth={3} />
+                                </div>
+                            </button>
+                        </div>
+
+                        {/* Banner */}
+                        <div className="bg-gradient-to-r from-[#FFF5D6] to-[#F2C94C] rounded-2xl p-0.5 shadow-[0_4px_20px_rgba(242,201,76,0.15)] relative mb-2">
+                            <div className="bg-[#FFF5D6] rounded-[14px] p-3 relative overflow-hidden">
+                                <div className="absolute top-0 right-0 w-32 h-32 bg-white opacity-40 rounded-full -mr-10 -mt-10 blur-2xl"></div>
+                                
+                                <div className="flex gap-2 relative z-10 mb-3">
+                                    <div className="flex-1 bg-[#380000]/5 rounded-xl p-2 border border-[#380000]/5 flex flex-col items-center justify-center">
+                                        <span className="text-[9px] font-bold text-[#380000]/60 uppercase tracking-wide">ถูก 2 ตัวล่าง</span>
+                                        <div className="flex items-baseline gap-0.5">
+                                            <span className="text-xl font-black text-[#D32F2F] drop-shadow-sm">1,000</span><span className="text-[9px] font-bold text-[#380000]">฿</span>
+                                        </div>
+                                    </div>
+                                    <div className="flex-1 bg-[#380000]/5 rounded-xl p-2 border border-[#380000]/5 flex flex-col items-center justify-center">
+                                        <span className="text-[9px] font-bold text-[#380000]/60 uppercase tracking-wide">ถูก 2 ตัวบน</span>
+                                        <div className="flex items-baseline gap-0.5">
+                                            <span className="text-xl font-black text-[#380000] drop-shadow-sm">300</span><span className="text-[9px] font-bold text-[#380000]">฿</span>
+                                        </div>
+                                    </div>
+                                </div>
+
+                                <div className="flex justify-between items-center relative z-10 border-t border-[#380000]/10 pt-2">
+                                    <div className="text-[10px] font-bold text-[#380000]/70 flex items-center gap-1.5 bg-white/50 px-2 py-1 rounded-md">
+                                        <Clock size={12} className="text-[#D32F2F]" /> ปิดรับ 15.00 น.
+                                    </div>
+                                    <div className="flex items-center gap-2">
+                                        <span className="text-[9px] font-bold uppercase text-[#380000]/50">ราคาใบละ</span>
+                                        <span className="text-sm font-black bg-[#380000] text-[#F2C94C] px-2 py-0.5 rounded shadow-sm">{PRICE_PER_NUMBER}฿</span>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        {/* Marquee Section */}
+                        <div className="mx-0 mb-2 overflow-hidden relative">
+                            <div className="bg-[#2A0000]/80 backdrop-blur-sm border border-[#F2C94C]/20 rounded-lg py-1.5 flex items-center shadow-inner">
+                                <div className="px-2 border-r border-[#F2C94C]/20 text-[#F2C94C]">
+                                    <Megaphone size={12} />
+                                </div>
+                                <div className="flex-1 overflow-hidden relative h-4">
+                                    <div className="absolute whitespace-nowrap animate-marquee flex gap-12 text-[10px] font-medium text-[#F4E3B2] items-center">
+                                        <span className="flex items-center gap-1"><Zap size={10} className="text-yellow-400"/> ยินดีกับคุณ 081-xxx-xxxx ถูกรางวัล 2,000฿</span>
+                                        <span className="flex items-center gap-1">🔥 เลข 88, 99 ใกล้หมดแล้ว รีบด่วน!</span>
+                                        <span className="flex items-center gap-1">💎 ระบบเติมเงินออโต้ เข้าไวภายใน 10 วินาที</span>
+                                        <span className="flex items-center gap-1 text-red-300">⚠️ ปิดรับแทงวันนี้เวลา 15.00 น.</span>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div className="flex justify-center gap-3 mb-2 text-[10px] font-bold tracking-wide py-1 border-b border-[#F2C94C]/10 pb-2">
+                            <div className="flex items-center gap-1.5"><div className="w-2 h-2 rounded-full bg-[#5C1818] ring-1 ring-[#F2C94C]/20"></div><span className="opacity-50">ว่าง</span></div>
+                            <div className="flex items-center gap-1.5"><div className="w-2 h-2 rounded-full bg-[#F2C94C] shadow-[0_0_5px_#F2C94C]"></div><span className="text-[#F2C94C]">เลือก</span></div>
+                            <div className="flex items-center gap-1.5"><div className="w-2 h-2 rounded-full bg-[#1A1A1A] ring-1 ring-gray-700 flex items-center justify-center text-[6px] text-gray-500">X</div><span className="text-gray-500">หมด</span></div>
+                            <div className="flex items-center gap-1.5"><div className="w-2 h-2 rounded-full bg-[#4A148C]"></div><span className="text-purple-400">จอง</span></div>
+                        </div>
+                    </div>
+
+                    {/* Grid */}
+                    <div className="flex-1 px-4 overflow-y-auto pt-2 pb-32">
+                        <div className="grid grid-cols-5 gap-2.5">
+                            {numbers.map((num) => {
+                                const isSelected = selectedNumbers.includes(num);
+                                const isSold = SOLD_NUMBERS.includes(num);
+                                const isReserved = RESERVED_NUMBERS.includes(num);
+                                const isAvailable = !isSold && !isReserved;
+
+                                return (
+                                    <button
+                                        key={num}
+                                        disabled={!isAvailable}
+                                        onClick={() => toggleNumber(num)}
+                                        className={`
+                                            aspect-square rounded-[14px] flex flex-col items-center justify-center text-lg font-bold transition-all duration-200 relative
+                                            ${isSold ? 'bg-[#220a0a] text-gray-700 border border-gray-800 cursor-not-allowed' 
+                                            : isReserved ? 'bg-[#1a052b] text-purple-900 border border-purple-900/30 cursor-not-allowed'
+                                            : isSelected ? 'bg-gradient-to-b from-[#FFF5D6] to-[#F2C94C] text-[#380000] scale-105 shadow-[0_0_15px_rgba(242,201,76,0.4)] z-10 border-2 border-white/20' 
+                                            : 'bg-[#4a1212] text-[#F4E3B2]/80 border border-[#F4E3B2]/5 hover:bg-[#5e1818] active:scale-95 shadow-sm'}
+                                        `}
+                                    >
+                                        {isSold ? <><span className="text-sm line-through decoration-gray-600/50 opacity-40">{num}</span><span className="absolute bottom-1 text-[5px] font-black uppercase tracking-wider text-red-900 bg-red-900/20 px-1 rounded">SOLD</span></>
+                                        : isReserved ? <><span className="text-sm opacity-20">{num}</span><span className="absolute bottom-1 text-[5px] font-black uppercase tracking-wider text-purple-600 bg-purple-900/20 px-1 rounded">JONG</span></>
+                                        : <>{num}{isSelected && <div className="absolute -top-1.5 -right-1.5 bg-[#10B981] rounded-full p-0.5 border-2 border-[#380000] shadow-sm"><Check size={10} className="text-white" strokeWidth={4} /></div>}</>}
+                                    </button>
+                                );
+                            })}
+                        </div>
+                    </div>
+
+                    <div className={`fixed bottom-[74px] left-0 right-0 px-4 transition-all duration-300 transform ${selectedNumbers.length > 0 ? 'translate-y-0 opacity-100' : 'translate-y-10 opacity-0 pointer-events-none'} z-30`}>
+                        <div className="bg-gradient-to-r from-[#D4AF37] to-[#F2C94C] rounded-2xl p-0.5 shadow-2xl shadow-black/50">
+                            <div className="bg-[#2A0000] rounded-xl px-5 py-3 flex justify-between items-center relative overflow-hidden">
+                                <div className="absolute top-0 left-0 w-full h-full bg-[url('https://www.transparenttextures.com/patterns/carbon-fibre.png')] opacity-20"></div>
+                                <div className="relative z-10">
+                                    <p className="text-[#F2C94C] text-[10px] mb-0.5 font-bold uppercase tracking-wider opacity-80">{selectedNumbers.length} รายการ</p>
+                                    <p className="text-2xl font-bold text-white tracking-tight">฿{(selectedNumbers.length * PRICE_PER_NUMBER).toLocaleString()}</p>
+                                </div>
+                                <button onClick={onCheckout} className="relative z-10 bg-gradient-to-r from-[#D4AF37] to-[#F2C94C] text-[#380000] pl-6 pr-5 py-2.5 rounded-xl font-bold shadow-lg active:scale-95 transition-transform flex items-center gap-2 group">
+                                    ถัดไป <ArrowRight size={18} className="group-hover:translate-x-1 transition-transform" />
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            );
+        };
+
+        // 3. Checkout View
+        const CheckoutView = ({ selectedNumbers, onBack, onConfirm, balance, onOpenTopUp }) => {
+            const totalAmount = selectedNumbers.length * PRICE_PER_NUMBER;
+            const isSufficient = balance >= totalAmount;
+
+            return (
+                <div className="flex-1 bg-[#F8F9FA] flex flex-col text-gray-800 animate-fade-in pb-20 font-sans">
+                    <div className="bg-white px-4 pt-12 pb-4 shadow-sm flex items-center sticky top-0 z-10">
+                        <button onClick={onBack} className="p-2 -ml-2 hover:bg-gray-100 rounded-full transition-colors">
+                            <ChevronLeft size={24} className="text-gray-800" />
+                        </button>
+                        <h1 className="text-xl font-bold ml-2 flex-1 text-gray-800">ยืนยันคำสั่งซื้อ</h1>
+                    </div>
+                    
+                    <div className="p-5 flex-1 overflow-y-auto">
+                        <div className="bg-white rounded-2xl p-5 shadow-sm border border-gray-100 mb-4">
+                            <div className="flex justify-between items-center mb-4">
+                                <h2 className="text-xs font-bold text-gray-400 uppercase tracking-wide">เลขที่เลือก ({selectedNumbers.length})</h2>
+                                <button onClick={onBack} className="text-xs font-bold text-blue-600 hover:underline">แก้ไข</button>
+                            </div>
+                            <div className="flex flex-wrap gap-2.5">
+                                {selectedNumbers.map(num => (
+                                    <div key={num} className="w-11 h-11 rounded-full bg-[#EFF6FF] text-[#2563EB] border border-[#2563EB]/20 flex items-center justify-center font-bold text-base shadow-sm">{num}</div>
+                                ))}
+                            </div>
+                        </div>
+
+                        <div className={`rounded-2xl p-5 shadow-sm border mb-4 flex justify-between items-center transition-colors ${isSufficient ? 'bg-[#F0FDF4] border-green-200' : 'bg-[#FEF2F2] border-red-200'}`}>
+                            <div>
+                                <div className="flex items-center gap-2 mb-1">
+                                    <Wallet size={14} className={isSufficient ? 'text-green-600' : 'text-red-500'} />
+                                    <p className="text-xs font-bold uppercase text-gray-500">กระเป๋าเครดิต</p>
+                                </div>
+                                <p className={`text-2xl font-bold tracking-tight ${isSufficient ? 'text-green-700' : 'text-red-700'}`}>฿{balance.toLocaleString()}</p>
+                            </div>
+                            {!isSufficient ? (
+                                <button 
+                                    onClick={onOpenTopUp}
+                                    className="bg-red-600 hover:bg-red-700 text-white px-4 py-2.5 rounded-xl text-sm font-bold shadow-md shadow-red-200 active:scale-95 transition-all flex items-center gap-1"
+                                >
+                                    <Plus size={16} /> เติมเงิน
+                                </button>
+                            ) : (
+                                <div className="w-10 h-10 bg-green-100 rounded-full flex items-center justify-center text-green-600">
+                                    <Check size={20} strokeWidth={3} />
+                                </div>
+                            )}
+                        </div>
+
+                        <div className="bg-white p-5 rounded-2xl shadow-sm border border-gray-100">
+                            <div className="flex justify-between mb-2 text-gray-500 text-sm">
+                                <span>ราคาต่อใบ</span>
+                                <span>฿{PRICE_PER_NUMBER}</span>
+                            </div>
+                            <div className="flex justify-between mb-4 text-gray-500 text-sm">
+                                <span>จำนวน</span>
+                                <span>{selectedNumbers.length} ใบ</span>
+                            </div>
+                            <div className="border-t border-gray-100 my-3 pt-3 flex justify-between items-center">
+                                <span className="font-bold text-gray-900">ยอดชำระรวม</span>
+                                <span className="font-black text-3xl text-[#2563EB]">฿{totalAmount}</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div className="p-5 bg-white border-t border-gray-100 shadow-[0_-5px_20px_rgba(0,0,0,0.02)]">
+                        <button 
+                            onClick={onConfirm}
+                            disabled={!isSufficient}
+                            className={`w-full py-4 rounded-xl font-bold text-lg shadow-xl active:scale-[0.98] transition-all flex items-center justify-center gap-2.5 ${isSufficient ? 'bg-[#380000] text-[#F2C94C] hover:bg-[#4a1111] shadow-orange-900/20' : 'bg-gray-100 text-gray-400 cursor-not-allowed'}`}
+                        >
+                            {isSufficient ? <><Lock size={20} /> ชำระเงินทันที</> : 'ยอดเงินไม่เพียงพอ'}
+                        </button>
+                        {!isSufficient && <p className="text-center text-xs text-red-500 mt-3 font-medium flex items-center justify-center gap-1"><XCircle size={12}/> กรุณาเติมเงินก่อนทำรายการ</p>}
+                    </div>
+                </div>
+            )
+        };
+
+        // 4. Success View
+        const SuccessView = ({ onReset }) => (
+            <div className="flex-1 bg-[#380000] text-white flex flex-col items-center justify-center p-6 animate-fade-in pb-20 relative overflow-hidden font-sans">
+                <div className="absolute top-0 left-0 w-full h-full opacity-10 bg-[url('https://www.transparenttextures.com/patterns/cubes.png')]"></div>
+                <div className="absolute top-10 right-10 w-3 h-3 bg-[#F2C94C] rounded-full animate-ping"></div>
+                <div className="absolute bottom-20 left-10 w-4 h-4 bg-[#D32F2F] rounded-full animate-ping delay-100"></div>
+
+                <div className="w-28 h-28 bg-gradient-to-br from-[#F2C94C] to-[#D4AF37] rounded-full flex items-center justify-center mb-8 shadow-[0_0_50px_rgba(242,201,76,0.5)] animate-bounce relative z-10 border-4 border-[#380000]">
+                    <Check size={56} className="text-[#380000]" strokeWidth={5} />
+                </div>
+                
+                <h1 className="text-4xl font-black mb-3 text-[#F2C94C] relative z-10 tracking-tight">ซื้อสำเร็จ!</h1>
+                <div className="bg-white/10 backdrop-blur-md rounded-xl p-4 text-center border border-white/10 mb-8 relative z-10">
+                    <p className="text-sm opacity-80 mb-1">บันทึกโพยเรียบร้อย</p>
+                    <p className="text-lg font-bold">ขอให้เฮงๆ รวยๆ ครับเสี่ย!</p>
+                </div>
+                
+                <button onClick={onReset} className="w-full max-w-xs bg-white text-[#380000] py-4 rounded-xl font-bold text-lg shadow-xl relative z-10 hover:bg-gray-50 active:scale-95 transition-transform flex items-center justify-center gap-2">
+                    <Receipt size={20} /> ดูโพยของฉัน
+                </button>
+            </div>
+        );
+
+        // 5. Result View
+        const ResultView = ({ myTickets }) => {
+            const [isChecked, setIsChecked] = useState(false);
+            
+            const checkStatus = (number) => {
+                if (!isChecked) return 'pending';
+                if (number === MOCK_REWARD.top2) return 'won_top';
+                if (number === MOCK_REWARD.bottom2) return 'won_bottom';
+                return 'lost';
+            };
+
+            return (
+                <div className="flex-1 bg-[#F8F9FA] flex flex-col relative pb-24 animate-fade-in font-sans">
+                    <div className="bg-white px-6 pt-12 pb-6 shadow-sm z-10 sticky top-0">
+                        <h1 className="text-2xl font-black text-gray-800 mb-1 tracking-tight">โพยและผลรางวัล</h1>
+                        <p className="text-gray-400 text-xs font-bold uppercase tracking-wide">งวดประจำวันที่ {DRAW_DATE}</p>
+                    </div>
+
+                    <div className="p-6 flex-1 overflow-y-auto">
+                        <div className="bg-gradient-to-br from-[#1A1A1A] to-[#380000] rounded-2xl p-6 text-white mb-8 shadow-xl shadow-gray-300 relative overflow-hidden group">
+                            <div className="absolute top-0 right-0 w-40 h-40 bg-white opacity-5 rounded-full -mr-10 -mt-10 blur-2xl group-hover:opacity-10 transition-opacity"></div>
+                            
+                            <div className="flex justify-between items-start mb-6 relative z-10">
+                                <div>
+                                    <p className="text-[#F2C94C] text-[10px] font-bold uppercase tracking-widest mb-1 opacity-80">LIVE RESULT</p>
+                                    <h2 className="text-lg font-bold">ผลสลากแมวเป้า</h2>
+                                </div>
+                                <div className="w-10 h-10 bg-white/10 rounded-full flex items-center justify-center border border-white/10">
+                                    <Trophy size={18} className="text-[#F2C94C]" />
+                                </div>
+                            </div>
+
+                            {!isChecked ? (
+                                <div className="text-center py-4">
+                                    <button 
+                                        onClick={() => setIsChecked(true)}
+                                        className="bg-[#F2C94C] text-[#380000] px-6 py-2.5 rounded-full font-bold text-sm hover:bg-[#D4AF37] active:scale-95 transition-all flex items-center gap-2 mx-auto shadow-lg shadow-[#F2C94C]/20"
+                                    >
+                                        <RefreshCw size={16} /> กดเพื่อดูผลรางวัล
+                                    </button>
+                                </div>
+                            ) : (
+                                <div className="grid grid-cols-2 gap-4 animate-slide-up">
+                                    <div className="bg-white/5 rounded-xl p-3 text-center border border-white/10 backdrop-blur-sm">
+                                        <p className="text-[10px] text-gray-400 mb-1 uppercase tracking-wide">2 ตัวบน</p>
+                                        <p className="text-4xl font-black text-[#F2C94C] tracking-widest drop-shadow-md">{MOCK_REWARD.top2}</p>
+                                    </div>
+                                    <div className="bg-white/5 rounded-xl p-3 text-center border border-white/10 backdrop-blur-sm">
+                                        <p className="text-[10px] text-gray-400 mb-1 uppercase tracking-wide">2 ตัวล่าง</p>
+                                        <p className="text-4xl font-black text-[#F2C94C] tracking-widest drop-shadow-md">{MOCK_REWARD.bottom2}</p>
+                                    </div>
+                                </div>
+                            )}
+                        </div>
+
+                        <div className="flex items-center gap-2 mb-4">
+                            <div className="bg-black text-white p-1.5 rounded-lg"><Ticket size={16} /></div>
+                            <h3 className="font-bold text-gray-800">ประวัติการซื้อ ({myTickets.length})</h3>
+                        </div>
+
+                        {myTickets.length === 0 ? (
+                            <div className="text-center py-16 bg-white rounded-2xl border border-dashed border-gray-200">
+                                <div className="w-16 h-16 bg-gray-50 rounded-full flex items-center justify-center mx-auto mb-3 text-gray-300">
+                                    <Ticket size={32} />
+                                </div>
+                                <p className="text-gray-400 font-medium text-sm">ยังไม่มีรายการซื้อในงวดนี้</p>
+                            </div>
+                        ) : (
+                            <div className="space-y-3">
+                                {myTickets.map((ticket, index) => {
+                                    const status = checkStatus(ticket);
+                                    return (
+                                        <div key={index} className="bg-white rounded-xl p-4 shadow-[0_2px_10px_rgba(0,0,0,0.03)] border border-gray-100 flex justify-between items-center group hover:border-gray-200 transition-colors">
+                                            <div className="flex items-center gap-4">
+                                                <div className={`w-12 h-12 rounded-full flex items-center justify-center font-bold text-xl font-mono shadow-sm border-2 ${status.includes('won') ? 'bg-[#F2C94C] text-[#380000] border-[#380000]' : 'bg-[#380000] text-[#F2C94C] border-transparent'}`}>
+                                                    {ticket}
+                                                </div>
+                                                <div>
+                                                    <p className="text-[10px] text-gray-400 font-bold uppercase tracking-wide">Ticket #{1000 + index}</p>
+                                                    <p className="text-sm font-bold text-gray-700">฿{PRICE_PER_NUMBER}</p>
+                                                </div>
+                                            </div>
+
+                                            <div>
+                                                {status === 'pending' && <span className="bg-gray-100 text-gray-500 px-3 py-1.5 rounded-lg text-[10px] font-bold uppercase tracking-wide">รอผล</span>}
+                                                {status === 'lost' && <span className="bg-red-50 text-red-400 px-3 py-1.5 rounded-lg text-[10px] font-bold uppercase tracking-wide">ไม่ถูก</span>}
+                                                {(status === 'won_top' || status === 'won_bottom') && (
+                                                    <div className="text-right animate-pulse">
+                                                        <span className="bg-green-100 text-green-700 px-3 py-1 rounded-full text-[10px] font-bold flex items-center gap-1 mb-1 shadow-sm">
+                                                            <Trophy size={10} /> ถูกรางวัล!
+                                                        </span>
+                                                        <p className="text-xs font-black text-green-600">+{status === 'won_top' ? '300' : '1,000'}฿</p>
+                                                    </div>
+                                                )}
+                                            </div>
+                                        </div>
+                                    );
+                                })}
+                            </div>
+                        )}
+                    </div>
+                </div>
+            );
+        };
+
+        // --- Main App ---
+        function App() {
+            const [activeTab, setActiveTab] = useState('home'); 
+            const [view, setView] = useState('grid'); 
+            const [selectedNumbers, setSelectedNumbers] = useState([]);
+            const [myTickets, setMyTickets] = useState([]); 
+            const [balance, setBalance] = useState(0); 
+
+            const toggleNumber = (num) => {
+                setSelectedNumbers(prev => prev.includes(num) ? prev.filter(n => n !== num) : [...prev, num]);
+            };
+
+            const handleConfirmPay = () => {
+                const total = selectedNumbers.length * PRICE_PER_NUMBER;
+                if (balance >= total) {
+                    setBalance(prev => prev - total); 
+                    setMyTickets(prev => [...prev, ...selectedNumbers]);
+                    setView('success');
+                }
+            };
+
+            const handleTopUpSuccess = (amount) => {
+                setBalance(prev => prev + amount); 
+                setView('grid'); 
+            };
+
+            return (
+                <>
+                    <div className="flex-1 flex flex-col overflow-hidden">
+                        {activeTab === 'home' && (
+                            <>
+                                {view === 'grid' && (
+                                    <NumberSelectionView 
+                                        selectedNumbers={selectedNumbers} 
+                                        toggleNumber={toggleNumber}
+                                        onCheckout={() => setView('checkout')}
+                                        balance={balance}
+                                        onOpenTopUp={() => setView('topup')}
+                                    />
+                                )}
+                                {view === 'topup' && (
+                                    <TopUpView 
+                                        onBack={() => setView('grid')}
+                                        onTopUpSuccess={handleTopUpSuccess}
+                                    />
+                                )}
+                                {view === 'checkout' && (
+                                    <CheckoutView 
+                                        selectedNumbers={selectedNumbers}
+                                        balance={balance}
+                                        onBack={() => setView('grid')}
+                                        onConfirm={handleConfirmPay}
+                                        onOpenTopUp={() => setView('topup')}
+                                    />
+                                )}
+                                {view === 'success' && (
+                                    <SuccessView onReset={() => {
+                                        setSelectedNumbers([]);
+                                        setView('grid');
+                                        setActiveTab('result');
+                                    }} />
+                                )}
+                            </>
+                        )}
+
+                        {activeTab === 'result' && <ResultView myTickets={myTickets} />}
+                    </div>
+
+                    <div className="bg-white border-t border-gray-100 p-2 pb-6 px-8 flex justify-between items-center z-30 shadow-[0_-5px_30px_rgba(0,0,0,0.04)] relative">
+                        <button 
+                            onClick={() => { setActiveTab('home'); setView('grid'); }} 
+                            className={`flex flex-col items-center gap-1.5 p-2 rounded-2xl transition-all duration-300 ${activeTab === 'home' ? 'text-[#380000] -translate-y-2' : 'text-gray-400 hover:text-gray-600'}`}
+                        >
+                            <div className={`p-2 rounded-xl transition-all ${activeTab === 'home' ? 'bg-[#FFF5D6]' : 'bg-transparent'}`}>
+                                <Home size={24} strokeWidth={activeTab === 'home' ? 2.5 : 2} />
+                            </div>
+                            <span className={`text-[10px] font-bold ${activeTab === 'home' ? 'opacity-100' : 'opacity-0 h-0'}`}>หน้าหลัก</span>
+                        </button>
+
+                        <div className="absolute left-1/2 top-0 transform -translate-x-1/2 -translate-y-1/2">
+                            <div className="w-14 h-14 bg-[#380000] rounded-full border-[6px] border-white flex items-center justify-center shadow-lg text-[#F2C94C]">
+                                <Cat size={24} strokeWidth={2.5} />
+                            </div>
+                        </div>
+
+                        <button 
+                            onClick={() => setActiveTab('result')} 
+                            className={`flex flex-col items-center gap-1.5 p-2 rounded-2xl transition-all duration-300 ${activeTab === 'result' ? 'text-[#380000] -translate-y-2' : 'text-gray-400 hover:text-gray-600'}`}
+                        >
+                            <div className={`p-2 rounded-xl transition-all ${activeTab === 'result' ? 'bg-[#FFF5D6]' : 'bg-transparent'}`}>
+                                <Receipt size={24} strokeWidth={activeTab === 'result' ? 2.5 : 2} />
+                            </div>
+                            <span className={`text-[10px] font-bold ${activeTab === 'result' ? 'opacity-100' : 'opacity-0 h-0'}`}>ตรวจผล</span>
+                        </button>
+                    </div>
+                </>
+            );
+        }
+
+        const root = createRoot(document.getElementById('root'));
+        root.render(<App />);
+    </script>
+</body>
+</html>
